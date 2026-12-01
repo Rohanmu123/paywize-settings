@@ -10,7 +10,7 @@ import { Button } from "@/components/ui/Button";
 import { Card, CardHeader } from "@/components/ui/Card";
 import { Chip, type ChipTone } from "@/components/ui/Chip";
 import { DataTable } from "@/components/ui/DataTable";
-import { FilterChip } from "@/components/ui/FilterChip";
+import { TableTab } from "@/components/ui/TableTab";
 import { Icon } from "@/components/ui/Icon";
 import { SUMMARY_PERMISSIONS, type Member, type MemberStatus, type Role } from "@/data/team";
 import { ROUTES } from "@/lib/routes";
@@ -52,21 +52,17 @@ export function TeamView() {
       <PageHeader title="Team & roles" scope="Applies to every service" />
 
       <Card aria-label="Team members">
-        <CardHeader
-          icon={Users}
-          title="Team members"
-          action={
-            <Button size="sm" onClick={() => modal.open("invite")}>
-              Invite member
-            </Button>
-          }
-        />
-        <div className="flex items-center gap-2" role="group" aria-label="Filter members">
-          {FILTERS.map((f) => (
-            <FilterChip key={f.id} selected={filter === f.id} onClick={() => setFilter(f.id)}>
-              {`${f.label}  ${counts[f.id]}`}
-            </FilterChip>
-          ))}
+        <div className="flex w-full items-center justify-between gap-4">
+          <div className="flex items-center gap-1.5" role="group" aria-label="Filter members">
+            {FILTERS.map((f) => (
+              <TableTab key={f.id} selected={filter === f.id} onClick={() => setFilter(f.id)}>
+                {f.id === "all" ? f.label : `${f.label}  ${counts[f.id]}`}
+              </TableTab>
+            ))}
+          </div>
+          <Button size="sm" onClick={() => modal.open("invite")}>
+            Invite member
+          </Button>
         </div>
         <DataTable
           caption="Team members"

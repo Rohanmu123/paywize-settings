@@ -5,7 +5,6 @@ export type NavGroup = { label: string; items: NavItem[] };
 
 export const ROUTES = {
   businessProfile: "/settings/business-profile",
-  editBusinessDetails: "/settings/business-profile/edit",
   kyc: "/settings/kyc",
   team: "/settings/team",
   createRole: "/settings/team/roles/new",

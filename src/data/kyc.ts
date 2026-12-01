@@ -19,7 +19,6 @@ export const KYC_DOCUMENT_TYPES = [
   "Turnover declaration",
 ];
 
-export const processingLimit = { used: 2840000, limit: 4000000 };
 
 export const kycDocuments: KycDocument[] = [
   { id: "pan", name: "Company PAN", type: "PAN card", status: "verified", note: "Matched with NSDL", file: { name: "PAN_card.pdf", format: "PDF", sizeMb: 1.2, uploadedOn: "12 Mar 2026" } },

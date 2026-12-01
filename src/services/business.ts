@@ -1,14 +1,9 @@
 import { businessProfile } from "@/data/business";
-import type { BusinessProfile } from "@/data/types";
+import type { BusinessChangeRequest, BusinessProfile } from "@/data/types";
 import { createStore } from "@/lib/store";
 import { delay } from "./delay";
 
 export const businessStore = createStore<BusinessProfile>(businessProfile);
-
-export async function updateBusinessDetails(patch: Pick<BusinessProfile, "displayName" | "category"> & Partial<Pick<BusinessProfile, "operatingAddress">>) {
-  await delay();
-  businessStore.set((p) => ({ ...p, ...patch }));
-}
 
 export async function updateContact(contact: Partial<BusinessProfile["contact"]>) {
   await delay();
@@ -26,7 +21,35 @@ export async function requestAccountClosure(reason: string) {
   return { requestId: `CL-${Date.now().toString(36).toUpperCase()}`, reason };
 }
 
-export async function raiseChangeRequest(field: string, value: string, note: string) {
+/** The open change request, or null. Only one can be under review at a time. */
+export const changeRequestStore = createStore<BusinessChangeRequest | null>(null);
+
+let requestSeq = 42;
+
+export async function submitChangeRequest(input: { note: string; file: File | null }) {
   await delay();
-  return { requestId: `CR-${Date.now().toString(36).toUpperCase()}`, field, value, note };
+  const now = new Date();
+  const yymm = `${String(now.getFullYear()).slice(-2)}${String(now.getMonth() + 1).padStart(2, "0")}`;
+  const request: BusinessChangeRequest = {
+    id: `BCR-${yymm}-${String(requestSeq++).padStart(4, "0")}`,
+    note: input.note.trim(),
+    fileName: input.file?.name ?? null,
+    fileSize: input.file?.size ?? null,
+    submittedAt: now.toISOString(),
+    submittedBy: businessStore.get().owner.name,
+    // The mock review pipeline has already checked the documents by the time the merchant sees it.
+    step: 3,
+  };
+  changeRequestStore.set(request);
+  return request;
+}
+
+export async function cancelChangeRequest() {
+  await delay();
+  changeRequestStore.set(null);
+}
+
+/** Number of fields a request touches — one per line the merchant wrote. */
+export function requestFieldCount(r: BusinessChangeRequest): number {
+  return Math.max(1, r.note.split(/\n+/).filter((l) => l.trim()).length);
 }

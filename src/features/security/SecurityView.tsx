@@ -13,7 +13,7 @@ import { Switch } from "@/components/ui/Switch";
 import { TextField } from "@/components/ui/TextField";
 import { TextLink } from "@/components/ui/TextLink";
 import { useToast } from "@/components/ui/Toast";
-import { maskMobileDots } from "@/lib/format";
+import { maskMobileDots, maskMobileStars } from "@/lib/format";
 import { useStore } from "@/lib/store";
 import { useModal } from "@/lib/useModal";
 import { changeMobile, changePassword, enableEmailCode, normaliseMobile, securityStore, setRequireForEveryone, setSensitiveAction, validatePasswordChange, type PasswordForm } from "@/services/security";
@@ -99,7 +99,7 @@ export function SecurityView() {
         />
         <div className="h-px w-full bg-border-variant" />
         <div className="flex w-full flex-col gap-3">
-          <Method icon={Smartphone} title="SMS code" chip={<Chip tone={s.smsEnabled ? "success" : "neutral"}>{s.smsEnabled ? "Enabled" : "Off"}</Chip>} detail={`To ${masked}`} action={<TextLink onClick={() => modal.open("change-mobile")}>Change number</TextLink>} />
+          <Method icon={Smartphone} title="SMS code" chip={<Chip tone={s.smsEnabled ? "success" : "neutral"}>{s.smsEnabled ? "Enabled" : "Off"}</Chip>} detail={`To ${maskMobileStars(s.mobile, 8)}`} action={<TextLink onClick={() => modal.open("change-mobile")}>Change number</TextLink>} />
           <Method
             icon={Mail}
             title="Email code"
@@ -132,7 +132,7 @@ export function SecurityView() {
         <TextField label="Current password" placeholder="Enter current password" autoComplete="current-password" containerClassName="w-full" {...bindPw("current")} />
         <TextField label="New password" placeholder="At least 12 characters" autoComplete="new-password" containerClassName="w-full" {...bindPw("next")} />
         <TextField label="Confirm new password" placeholder="Re-enter new password" autoComplete="new-password" containerClassName="w-full" {...bindPw("confirm")} />
-        <p className="type-12r text-text-secondary">12 or more characters, a number and a symbol. We will text a code to {masked} to confirm.</p>
+        <p className="type-12r text-text-secondary">12 or more characters, a number and a symbol. We will text a code to {maskMobileStars(s.mobile, 7)} to confirm.</p>
         <ModalActions>
           <Button variant="outline" block onClick={modal.close}>Cancel</Button>
           <Button
@@ -165,7 +165,7 @@ export function SecurityView() {
           </Button>
         </ModalActions>
       </Modal>
-      <OtpModal open={modal.is("verify-mobile")} onClose={modal.close} width={364} destination={isMobile(newMobile) ? maskMobileDots(normaliseMobile(newMobile)) : masked} onVerified={async () => { await changeMobile(newMobile); modal.close(); toast.show("changes-saved"); }} />
+      <OtpModal open={modal.is("verify-mobile")} onClose={modal.close} width={364} destination={maskMobileStars(isMobile(newMobile) ? normaliseMobile(newMobile) : s.mobile, 9)} onVerified={async () => { await changeMobile(newMobile); modal.close(); toast.show("changes-saved"); }} />
 
       <Modal open={modal.is("email-code")} onClose={modal.close} width={478} title="Set up email code" description="Get a sign-in code by email instead of SMS." testId="email-code-modal">
         <TextField label="Email" type="email" placeholder={s.email} containerClassName="w-full" value={email} onChange={(e) => { setEmail(e.target.value); setEmailError(null); }} error={emailError} />
@@ -184,7 +184,7 @@ export function SecurityView() {
           </Button>
         </ModalActions>
       </Modal>
-      <OtpModal open={modal.is("verify-email")} onClose={modal.close} width={478} destination={masked} onVerified={async () => { await enableEmailCode(email || s.email); modal.close(); toast.show("changes-saved"); }} />
+      <OtpModal open={modal.is("verify-email")} onClose={modal.close} width={478} destination={maskMobileStars(s.mobile, 9)} onVerified={async () => { await enableEmailCode(email || s.email); modal.close(); toast.show("changes-saved"); }} />
     </>
   );
 }

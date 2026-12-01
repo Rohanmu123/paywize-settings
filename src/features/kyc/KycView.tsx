@@ -1,17 +1,15 @@
 "use client";
 
 import { useState } from "react";
-import { IdCard, ShieldCheck } from "lucide-react";
+import { ShieldCheck } from "lucide-react";
 import { PageHeader } from "@/components/layout/PageHeader";
 import { Alert } from "@/components/ui/Alert";
 import { Button } from "@/components/ui/Button";
 import { Card, CardHeader } from "@/components/ui/Card";
 import { Chip, type ChipTone } from "@/components/ui/Chip";
 import { DataTable } from "@/components/ui/DataTable";
-import { ProgressBar } from "@/components/ui/ProgressBar";
 import { TextLink } from "@/components/ui/TextLink";
-import { processingLimit, type KycDocument, type KycStatus } from "@/data/kyc";
-import { formatINR } from "@/lib/format";
+import { type KycDocument, type KycStatus } from "@/data/kyc";
 import { useStore } from "@/lib/store";
 import { useModal } from "@/lib/useModal";
 import { attentionCount, kycStore } from "@/services/kyc";
@@ -47,17 +45,6 @@ export function KycView() {
           {expiring ? `Your address proof expires on ${expiring.expiresOn}. Upload a new one to avoid a settlement hold.` : "Re-upload the rejected document to keep settlements running."}
         </Alert>
       )}
-
-      <Card aria-label="Processing limit">
-        <CardHeader icon={IdCard} title="Processing limit" />
-        <div className="flex w-full flex-col items-start gap-2">
-          <div className="flex w-full items-start justify-between whitespace-nowrap">
-            <p className="type-14sb text-text-primary">{formatINR(processingLimit.used, { decimals: 0 })} used</p>
-            <p className="type-14m text-text-secondary">{formatINR(processingLimit.limit, { decimals: 0 })} limit</p>
-          </div>
-          <ProgressBar value={processingLimit.used} max={processingLimit.limit} label="Processing limit used" />
-        </div>
-      </Card>
 
       <Card aria-label="Documents">
         <CardHeader

@@ -5,18 +5,19 @@ import { Alert } from "@/components/ui/Alert";
 import { Button } from "@/components/ui/Button";
 import { Modal, ModalActions } from "@/components/ui/Modal";
 import { OtpModal } from "@/components/ui/OtpModal";
-import { Select } from "@/components/ui/Select";
+import { FileDrop } from "@/components/ui/FileDrop";
 import { TextArea, TextField } from "@/components/ui/TextField";
 import { useToast } from "@/components/ui/Toast";
-import { BUSINESS_CATEGORIES } from "@/data/business";
-import type { BusinessProfile } from "@/data/types";
-import { maskMobile } from "@/lib/format";
+import type { BusinessChangeRequest, BusinessProfile } from "@/data/types";
+import { formatFullDate, formatFullDateTime, maskMobile } from "@/lib/format";
 import type { useModal } from "@/lib/useModal";
 import { isEmail, isMobile } from "@/lib/validation";
-import { requestAccountClosure, requestOwnershipTransfer, updateBusinessDetails, updateContact } from "@/services/business";
+import { cancelChangeRequest, requestAccountClosure, requestFieldCount, requestOwnershipTransfer, submitChangeRequest, updateContact } from "@/services/business";
 
 export type BusinessProfileModal =
-  | "edit-business"
+  | "request-change"
+  | "view-request"
+  | "cancel-request"
   | "edit-contact"
   | "verify-contact"
   | "transfer-ownership"
@@ -24,17 +25,19 @@ export type BusinessProfileModal =
   | "close-account"
   | "verify-close";
 
-type Props = { modal: ReturnType<typeof useModal<BusinessProfileModal>>; profile: BusinessProfile };
+type Props = { modal: ReturnType<typeof useModal<BusinessProfileModal>>; profile: BusinessProfile; request: BusinessChangeRequest | null };
 
-const truncate = (s: string, n = 30) => (s.length > n ? s.slice(0, n) + "...." : s);
+const truncate = (s: string, n = 28) => (s.length > n ? s.slice(0, n).trimEnd() + "...." : s);
 
-export function BusinessProfileModals({ modal, profile }: Props) {
+export function BusinessProfileModals({ modal, profile, request }: Props) {
   const toast = useToast();
   const otpTo = maskMobile(profile.contact.mobile.replace(/765$/, "214"));
 
   return (
     <>
-      <EditBusinessModal open={modal.is("edit-business")} onClose={modal.close} profile={profile} onSaved={() => { modal.close(); toast.show("changes-saved"); }} />
+      <RequestChangeModal open={modal.is("request-change")} onClose={modal.close} profile={profile} onSubmitted={() => { modal.close(); toast.show("request-submitted"); }} />
+      <ViewRequestModal open={modal.is("view-request") && !!request} onClose={modal.close} request={request} onCancel={() => modal.open("cancel-request")} />
+      <CancelRequestModal open={modal.is("cancel-request") && !!request} onClose={modal.close} request={request} onCancelled={() => { modal.close(); toast.show("changes-saved"); }} />
       <EditContactModal open={modal.is("edit-contact")} onClose={modal.close} profile={profile} onNext={() => modal.open("verify-contact")} />
       <OtpModal open={modal.is("verify-contact")} onClose={modal.close} destination={otpTo} onVerified={async () => { await updateContact(pendingContact.value ?? {}); modal.close(); toast.show("changes-saved"); }} />
 
@@ -50,29 +53,36 @@ export function BusinessProfileModals({ modal, profile }: Props) {
 /** Contact edits are held until the OTP step confirms them. */
 const pendingContact: { value: Partial<BusinessProfile["contact"]> | null } = { value: null };
 
-function EditBusinessModal({ open, onClose, profile, onSaved }: { open: boolean; onClose: () => void; profile: BusinessProfile; onSaved: () => void }) {
-  const [displayName, setDisplayName] = useState(profile.displayName);
-  const [category, setCategory] = useState(profile.category);
+function RequestChangeModal({ open, onClose, profile, onSubmitted }: { open: boolean; onClose: () => void; profile: BusinessProfile; onSubmitted: () => void }) {
+  const [note, setNote] = useState("");
+  const [file, setFile] = useState<File | null>(null);
+  const [fileError, setFileError] = useState<string | null>(null);
   const [error, setError] = useState<string | null>(null);
+  const [busy, setBusy] = useState(false);
   useEffect(() => {
     if (open) {
-      setDisplayName(profile.displayName);
-      setCategory(profile.category);
+      setNote("");
+      setFile(null);
+      setFileError(null);
       setError(null);
+      setBusy(false);
     }
-  }, [open, profile]);
+  }, [open]);
 
-  const save = async () => {
-    if (!displayName.trim()) return setError("Display name is required");
-    await updateBusinessDetails({ displayName: displayName.trim(), category });
-    onSaved();
+  const submit = async () => {
+    if (!note.trim()) return setError("Tell us which detail should change");
+    if (fileError) return;
+    setBusy(true);
+    await submitChangeRequest({ note, file });
+    setBusy(false);
+    onSubmitted();
   };
 
   return (
-    <Modal open={open} onClose={onClose} width={565} title="Business details" description="Grey fields are locked after KYC. Contact support to change them." testId="edit-business-modal">
+    <Modal open={open} onClose={onClose} width={565} title="Request a change" description="Details are locked after KYC. Tell us what should change and our team reviews it in 2 to 3 working days." testId="request-change-modal">
       <div className="flex w-full gap-3">
-        <TextField label="Display name (shown to customers)" value={displayName} onChange={(e) => { setDisplayName(e.target.value); setError(null); }} error={error} />
-        <Select label="Business category" value={category} onChange={(e) => setCategory(e.target.value)} options={BUSINESS_CATEGORIES.map((c) => ({ value: c, label: truncate(c) }))} />
+        <TextField label="Display name (shown to customers)" value={profile.displayName} disabled readOnly />
+        <TextField label="Business category" value={truncate(profile.category)} disabled readOnly />
       </div>
       <div className="flex w-full gap-3">
         <TextField label="Legal name" value={profile.legalName} disabled readOnly />
@@ -86,10 +96,78 @@ function EditBusinessModal({ open, onClose, profile, onSaved }: { open: boolean;
         <TextField label="CIN" value={profile.cin} disabled readOnly />
         <TextField label="Merchant ID" value={profile.merchantId} disabled readOnly />
       </div>
-      <TextArea label="Registered address" value={profile.registeredAddress} disabled readOnly height={116} containerClassName="w-full" className="bg-container py-2.5" />
+      <TextArea label="Registered address" value={profile.registeredAddress} disabled readOnly height={96} containerClassName="w-full" className="py-2.5" />
+      <TextArea
+        label="What should change?"
+        placeholder="Tell us which detail and the new value"
+        value={note}
+        onChange={(e) => { setNote(e.target.value); setError(null); }}
+        error={error}
+        height={96}
+        containerClassName="w-full"
+        className="py-2.5"
+      />
+      <FileDrop file={file} error={fileError} onFile={(f, err) => { setFile(err ? null : f); setFileError(err); }} />
       <ModalActions>
         <Button variant="outline" block onClick={onClose}>Cancel</Button>
-        <Button block onClick={save}>Update</Button>
+        <Button block onClick={submit} disabled={busy}>Submit request</Button>
+      </ModalActions>
+    </Modal>
+  );
+}
+
+function RequestSummary({ rows }: { rows: { label: string; value: string }[] }) {
+  return (
+    <div className="flex w-full flex-col items-start gap-2 overflow-clip rounded-2xl bg-container p-3 whitespace-nowrap">
+      {rows.map((r) => (
+        <div key={r.label} className="flex w-full items-center justify-between gap-4 type-12r">
+          <p className="text-text-secondary">{r.label}</p>
+          <p className="type-12m min-w-0 truncate text-text-primary">{r.value}</p>
+        </div>
+      ))}
+    </div>
+  );
+}
+
+function ViewRequestModal({ open, onClose, request, onCancel }: { open: boolean; onClose: () => void; request: BusinessChangeRequest | null; onCancel: () => void }) {
+  if (!request) return null;
+  const kb = request.fileSize != null ? `${Math.max(1, Math.round(request.fileSize / 1024))} KB` : null;
+  return (
+    <Modal open={open} onClose={onClose} width={565} title={`Change request ${request.id}`} description={`Submitted ${formatFullDateTime(request.submittedAt)} · Under review`} testId="view-request-modal">
+      <RequestSummary rows={[{ label: "Requested change", value: request.note.replace(/\s+/g, " ") }]} />
+      <p className="type-12r w-full text-text-secondary">
+        {request.fileName ? `Supporting document: ${request.fileName}${kb ? ` · ${kb}` : ""}` : "No supporting document attached"}
+      </p>
+      <ModalActions>
+        <Button variant="outline" block onClick={onClose}>Close</Button>
+        <Button block onClick={onCancel}>Cancel request</Button>
+      </ModalActions>
+    </Modal>
+  );
+}
+
+function CancelRequestModal({ open, onClose, request, onCancelled }: { open: boolean; onClose: () => void; request: BusinessChangeRequest | null; onCancelled: () => void }) {
+  const [busy, setBusy] = useState(false);
+  if (!request) return null;
+  const fields = requestFieldCount(request);
+  const confirm = async () => {
+    setBusy(true);
+    await cancelChangeRequest();
+    setBusy(false);
+    onCancelled();
+  };
+  return (
+    <Modal open={open} onClose={onClose} width={478} title="Cancel change request?" description="Your current business details stay active." testId="cancel-request-modal">
+      <RequestSummary
+        rows={[
+          { label: "Request", value: request.id },
+          { label: "Fields", value: `${fields} ${fields === 1 ? "field" : "fields"}` },
+          { label: "Submitted", value: formatFullDate(request.submittedAt) },
+        ]}
+      />
+      <ModalActions>
+        <Button variant="outline" block onClick={onClose}>Keep request</Button>
+        <Button variant="danger" block onClick={confirm} disabled={busy}>Cancel request</Button>
       </ModalActions>
     </Modal>
   );

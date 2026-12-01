@@ -48,7 +48,6 @@ src/
 | Route | Screen | Pop-ups and flows |
 |---|---|---|
 | `/settings/business-profile` | Business profile | Edit business details, edit contact (OTP), transfer ownership (OTP), close account (OTP), raise change request |
-| `/settings/business-profile/edit` | Edit business details | Public details, address and contact form with validation |
 | `/settings/kyc` | KYC & compliance | Upload document, view document |
 | `/settings/team` | Team & roles | Invite member, view role, filter chips |
 | `/settings/team/roles/new` | Create custom role | Permissions matrix, service access, save bar |

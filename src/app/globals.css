@@ -49,6 +49,7 @@
 
 /* Figma text styles: "<size> <weight>" */
 @utility type-12r { font-size: 12px; line-height: 14px; font-weight: 400; }
+@utility type-12b { font-size: 12px; line-height: 14px; font-weight: 700; }
 @utility type-12m { font-size: 12px; line-height: 14px; font-weight: 500; }
 @utility type-12sb { font-size: 12px; line-height: 14px; font-weight: 600; }
 @utility type-14r { font-size: 14px; line-height: 16px; font-weight: 400; }

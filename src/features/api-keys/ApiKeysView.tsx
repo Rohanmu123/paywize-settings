@@ -17,7 +17,7 @@ import { Switch } from "@/components/ui/Switch";
 import { TextField } from "@/components/ui/TextField";
 import { useToast } from "@/components/ui/Toast";
 import { KEY_ROLES, type AllowedIp, type ApiKey, type KeyMode } from "@/data/apiKeys";
-import { maskMobileDots } from "@/lib/format";
+import { maskMobileDots, maskMobileStars } from "@/lib/format";
 import { useStore } from "@/lib/store";
 import { useModal } from "@/lib/useModal";
 import { addIp, apiKeysStore, forgetSecret, formatRemaining, generateKey, keyStatus, regenerateKey, removeIp, revokeKey, setEnforceIps, validateIp } from "@/services/apiKeys";
@@ -205,7 +205,7 @@ export function ApiKeysView() {
         open={modal.is("regenerate-otp") && !!target}
         onClose={modal.close}
         width={478}
-        destination={masked}
+        destination={maskMobileStars(mobile, 9)}
         verifyVariant="danger"
         onVerified={async () => {
           if (!target) return;

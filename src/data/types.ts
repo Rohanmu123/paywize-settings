@@ -1,5 +1,18 @@
 export type VerificationStatus = "verified" | "pending" | "failed";
 
+/** A pending "Request a change" on locked business details (read-only fields after KYC). */
+export type BusinessChangeRequest = {
+  id: string;
+  /** What the merchant asked to change, in their own words. */
+  note: string;
+  fileName: string | null;
+  fileSize: number | null;
+  submittedAt: string; // ISO
+  submittedBy: string;
+  /** 1 Submitted · 2 Documents checked · 3 Final review · 4 Updated */
+  step: 1 | 2 | 3 | 4;
+};
+
 export type BusinessProfile = {
   merchantId: string;
   bid: string;

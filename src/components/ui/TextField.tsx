@@ -72,7 +72,7 @@ export const TextArea = forwardRef<HTMLTextAreaElement, TextareaHTMLAttributes<H
         aria-invalid={!!error || undefined}
         className={cn(
           "w-full resize-none rounded-xl px-3 py-3 type-14r text-text-primary outline-none placeholder:text-text-tertiary focus:border-primary",
-          error ? "border-[0.5px] border-error bg-error-container" : "border border-border bg-surface",
+          error ? "border-[0.5px] border-error bg-error-container" : rest.disabled || rest.readOnly ? "border border-border bg-container" : "border border-border bg-surface",
           className,
         )}
         {...rest}

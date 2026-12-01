@@ -12,12 +12,14 @@ import { useToast } from "@/components/ui/Toast";
 import { formatINR, maskMobile } from "@/lib/format";
 import { useStore } from "@/lib/store";
 import { useModal } from "@/lib/useModal";
-import { businessStore } from "@/services/business";
+import { businessStore, changeRequestStore } from "@/services/business";
+import { PendingChangeRequest } from "./PendingChangeRequest";
 import { ProfileSummary } from "./ProfileSummary";
 import { BusinessProfileModals, type BusinessProfileModal } from "./BusinessProfileModals";
 
 export function BusinessProfileView() {
   const p = useStore(businessStore);
+  const request = useStore(changeRequestStore);
   const modal = useModal<BusinessProfileModal>();
   const toast = useToast();
 
@@ -36,8 +38,14 @@ export function BusinessProfileView() {
         <ProfileSummary profile={p} onCopy={copyBid} />
       </PageHeader>
 
+      {request && <PendingChangeRequest request={request} onView={() => modal.open("view-request")} onCancel={() => modal.open("cancel-request")} />}
+
       <Card aria-label="Business details">
-        <CardHeader icon={Building2} title="Business details" action={<TextLink onClick={() => modal.open("edit-business")}>Edit business details</TextLink>} />
+        <CardHeader
+          icon={Building2}
+          title="Business details"
+          action={request ? <span className="type-12m whitespace-nowrap text-text-secondary">Change request pending</span> : <TextLink onClick={() => modal.open("request-change")}>Request a change</TextLink>}
+        />
         <Panel>
           <FieldRow>
             <Field label="Legal name" locked>{p.legalName}</Field>
@@ -102,7 +110,7 @@ export function BusinessProfileView() {
         </Button>
       </section>
 
-      <BusinessProfileModals modal={modal} profile={p} />
+      <BusinessProfileModals modal={modal} profile={p} request={request} />
     </>
   );
 }
